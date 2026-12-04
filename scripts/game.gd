@@ -3,6 +3,10 @@ extends Node3D
 const Art = preload("res://scripts/art.gd")
 const Data = preload("res://scripts/codex_data.gd")
 const Dungeon = preload("res://scripts/dungeon.gd")
+const BasePrologue = preload("res://scripts/base_prologue.gd")
+const BaseCreature = preload("res://scripts/base_creature.gd")
+const Grunt = preload("res://scripts/arcade_grunt.gd")
+const ArcadePatrol = preload("res://scripts/arcade_patrol.gd")
 const Mage = preload("res://scripts/mage.gd")
 const ArcadeEnemy = preload("res://scripts/arcade_enemy.gd")
 const ArcadeTrial = preload("res://scripts/arcade_trial.gd")
@@ -17,6 +21,8 @@ const Cinema = preload("res://scripts/cinema.gd")
 const Story = preload("res://scripts/story.gd")
 const STRIKE := Color("#80f2df")
 const FIRST_SPAWN := Vector3(0, 0, 7.45)
+const BASE_CENTER := Vector3(0, 0, 88)
+const BASE_SPAWN := Vector3(0, 0, 6)
 enum Mode { TITLE, PLAY, PAUSE, REBIRTH, END, CINEMA, BUILD, GUIDE }
 
 var guide_return := Mode.PLAY
@@ -31,6 +37,12 @@ var story := Story.new()
 var film_set := Cinema.new()
 var after_cinema := Mode.PLAY
 var dungeon: Node3D
+var base_level: BasePrologue
+var base_creatures: Array[BaseCreature] = []
+var patrol: ArcadePatrol
+var patrol_rosters := ArcadePatrol.draw_rosters()
+var base_active: bool:
+	get: return is_instance_valid(base_level)
 var mage: CharacterBody3D
 var boss: ArcadeEnemy
 var enemies: Array[CharacterBody3D] = []
@@ -100,7 +112,8 @@ func _physics_process(delta: float) -> void:
 			if revive_time <= 0.0:
 				_restart_room()
 		return
-	dungeon.advance_stage(delta)
+	if not base_active:
+		dungeon.advance_stage(delta)
 	for i in range(departing_guests.size() - 1, -1, -1):
 		if not departing_guests[i].advance_departure(delta):
 			departing_guests[i].queue_free()
@@ -132,6 +145,11 @@ func _physics_process(delta: float) -> void:
 		_seal()
 	if Input.is_action_just_pressed("interact"):
 		_interact()
+	for creature in base_creatures:
+		if mage.health > 0.0:
+			creature.tick(delta, self)
+	if is_instance_valid(patrol):
+		patrol.tick(delta,self)
 	if room_cleared and room + 1 < Data.ROOMS.size() and mage.position.z < Data.center(room + 1).z + 7.65:
 		_enter(room + 1)
 	if is_instance_valid(boss) and boss.health > 0:
@@ -146,6 +164,10 @@ func _physics_process(delta: float) -> void:
 		_cabinet_fault(fatal_hit)
 	elif mage.health <= 0.0:
 		_rebirth()
+	elif base_active:
+		base_level.tick(delta, self)
+	elif is_instance_valid(patrol) and patrol.guards.is_empty():
+		_clear_patrol()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if mode == Mode.CINEMA:
@@ -186,6 +208,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func primary_action() -> void:
 	match mode:
 		Mode.TITLE:
+			_prepare_base()
 			_cutscene(&"interference")
 		Mode.CINEMA:
 			if story.next():
@@ -220,7 +243,8 @@ func _finish_cutscene() -> void:
 		_restart_room()
 		notice("Ямага вернул питание. %s — с начала." % Data.ROOMS[room].name, 4.5)
 	elif story.id == &"interference":
-		_enter(0)
+		base_level.start(self)
+		mage.aim_ring.hide()
 	_move_camera(1.0)
 
 func return_to_title() -> void:
@@ -235,6 +259,12 @@ func _interact() -> void:
 		_return_arcade_guest(boss)
 
 func _enter(next: int) -> void:
+	if base_active:
+		_clear_base_creatures()
+		base_level.hide()
+		base_level.queue_free()
+		base_level = null
+		dungeon.show()
 	room = next
 	checkpoint = Data.center(room) + FIRST_SPAWN
 	dungeon.set_gate(room, false)
@@ -244,18 +274,67 @@ func _enter(next: int) -> void:
 func _restart_room() -> void:
 	_clear_combat()
 	_clear_enemies()
+	_clear_patrol()
 	fatal_hit = null
 	fault_guest_slot = -1
 	room_cleared = false
-	dungeon.set_gate(room + 1, false)
-	dungeon.enter_stage(room)
 	mage.position = checkpoint
 	mage.restore()
 	mage.rig.visible = true
 	camera_focus = checkpoint
 	mode = Mode.PLAY
+	if base_active:
+		_clear_base_creatures()
+		base_level.restart_combat(self)
+		return
+	dungeon.set_gate(room + 1, false)
+	dungeon.enter_stage(room)
+	_start_boss()
+	patrol = ArcadePatrol.new()
+	add_child(patrol)
+	patrol.setup(room,patrol_rosters[room])
+
+func _clear_patrol() -> void:
+	if is_instance_valid(patrol):
+		patrol.hide()
+		patrol.queue_free()
+		patrol = null
+
+func _start_boss() -> void:
 	var layout: Dictionary = Data.ROOMS[room]
 	spawn_arcade_enemy(layout.guest, layout.spawn)
+
+func _prepare_base() -> void:
+	room = -1
+	base_level = BasePrologue.new()
+	base_level.position = BASE_CENTER
+	add_child(base_level)
+	dungeon.hide()
+	checkpoint = base_level.to_global(BASE_SPAWN)
+	mage.global_position = checkpoint
+	mage.restore()
+	camera_focus = checkpoint
+
+func spawn_base_creature(kind: int, at: Vector3) -> BaseCreature:
+	var creature := BaseCreature.new()
+	creature.configure(kind, at)
+	add_child(creature)
+	base_creatures.append(creature)
+	return creature
+
+func _clear_base_creatures() -> void:
+	for creature in base_creatures:
+		creature.collision_layer = 0
+		creature.collision_mask = 0
+		creature.hide()
+		creature.queue_free()
+	base_creatures.clear()
+
+func finish_base() -> void:
+	if base_active and base_level.phase == BasePrologue.Phase.OPEN and mode == Mode.PLAY:
+		_enter(0)
+		hud.entry_fade = 0.32
+		_move_camera(1.0)
 
 func spawn_arcade_enemy(slot: int, offset: Vector3) -> void:
 	if slot < 0 or slot >= arcade_returned.size() or arcade_returned[slot]:
@@ -288,6 +367,7 @@ func hit_trial_relay(start: Vector3, end: Vector3, charged := false) -> bool:
 func _return_arcade_guest(guest: ArcadeEnemy) -> void:
 	if is_instance_valid(fatal_hit) or not arcade_trials.has(guest) or not arcade_trials[guest].solved:
 		return
+	_clear_patrol()
 	arcade_trials[guest].finish_effect(self)
 	arcade_trials[guest].queue_free()
 	arcade_trials.erase(guest)
@@ -334,6 +414,14 @@ func _seal() -> void:
 	mage.seal_wait = mage.seal_recharge()
 	var radius := 3.45
 	wave(mage.position, radius, STRIKE, 0.48)
+	if base_active:
+		for creature: BaseCreature in base_creatures.duplicate():
+			if creature.is_hostile() and creature.global_position.distance_to(mage.global_position) <= radius + 0.45:
+				hurt_enemy(creature, 29.0, "seal")
+	elif is_instance_valid(patrol):
+		for actor: Grunt in patrol.guards.duplicate():
+			if actor.global_position.distance_to(mage.global_position) <= radius + 0.45:
+				hurt_enemy(actor,29.0,"seal")
 	if room == 0 and arcade_trials.has(boss) and arcade_trials[boss].on_seal(mage.position, self):
 		if arcade_trials[boss].solved:
 			_return_arcade_guest(boss)
@@ -349,7 +437,20 @@ func _clip_to_wall(start: Vector3, end: Vector3) -> Vector3:
 	return end if hit.is_empty() else hit.position
 
 func hurt_enemy(target: CharacterBody3D, amount: float, tag: String) -> void:
-	if mode != Mode.PLAY or is_instance_valid(fatal_hit) or target != boss or boss.health <= 0:
+	if mode != Mode.PLAY or is_instance_valid(fatal_hit):
+		return
+	if target is Grunt and is_instance_valid(patrol):
+		patrol.hit(target,amount,tag,self)
+		return
+	if base_active and target is BaseCreature and target.is_hostile() and base_creatures.has(target):
+		target.hurt(amount, tag, self)
+		audio.play("impact")
+		if target.health <= 0:
+			target.collision_layer = 0
+			base_creatures.erase(target)
+			target.queue_free()
+		return
+	if not is_instance_valid(boss) or target != boss or boss.health <= 0:
 		return
 	var before := boss.health
 	boss.hurt(amount, tag, self)
@@ -459,17 +560,29 @@ func _aim_at_cursor(mouse: Vector2) -> Vector3:
 	var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(start, heading)
 	if point is Vector3:
 		previous_aim = point
+	var targets := PackedVector3Array()
+	var radius := BaseCreature.AIM_RADIUS
+	if base_active:
+		for creature in base_creatures:
+			if creature.is_hostile():
+				targets.append(creature.aim_point())
+	elif is_instance_valid(patrol):
+		radius = Grunt.AIM_RADIUS
+		for actor in patrol.guards:
+			targets.append(actor.aim_point())
 	if room == 0 and is_instance_valid(boss) and arcade_trials.has(boss):
-		# On a raised target the cursor ray and its floor projection point in different directions.
-		var best_distance_squared := BastionMaze.TARGET_RADIUS * BastionMaze.TARGET_RADIUS
-		for target in arcade_trials[boss].shot_targets():
-			var depth := (target-start).dot(heading)
-			if depth <= 0:
-				continue
-			var distance_squared := target.distance_squared_to(start+heading*depth)
-			if distance_squared < best_distance_squared:
-				best_distance_squared = distance_squared
-				previous_aim = target
+		targets.append_array(arcade_trials[boss].shot_targets())
+		radius = BastionMaze.TARGET_RADIUS
+	# A click on a raised sprite and its projection on the floor have different bearings.
+	var best_distance_squared := radius * radius
+	for target in targets:
+		var depth := (target-start).dot(heading)
+		if depth <= 0:
+			continue
+		var distance_squared := target.distance_squared_to(start+heading*depth)
+		if distance_squared < best_distance_squared:
+			best_distance_squared = distance_squared
+			previous_aim = target
 	return previous_aim
 
 func _move_camera(delta: float) -> void:
@@ -481,7 +594,9 @@ func _move_camera(delta: float) -> void:
 	focus.z -= 2.1
 	var zoom := 16.8
 	var drift := 0.0
-	if is_instance_valid(boss):
+	if base_active:
+		focus = base_level.camera_target(mage.global_position)
+	elif is_instance_valid(boss):
 		# Keep both sides of a live arena in view when the mage approaches an edge.
 		var middle := Data.center(room)
 		var offset := mage.position - middle

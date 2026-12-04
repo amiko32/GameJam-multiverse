@@ -17,6 +17,7 @@ const NORMAL_NAMES := ["Искра", "Рывок", "Печать"]
 
 var game: Node3D
 var damage_flash := 0.0
+var entry_fade := 0.0
 var primary := Rect2()
 var secondary := Rect2()
 var sans: SystemFont
@@ -32,6 +33,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	damage_flash = maxf(damage_flash - delta, 0.0)
+	entry_fade = maxf(entry_fade - delta, 0.0)
 
 func click(mouse: Vector2) -> void:
 	if game.mode != game.Mode.PLAY and primary.has_point(mouse):
@@ -54,7 +56,8 @@ func _draw() -> void:
 			_modal("ПАУЗА", "Бой приостановлен", "Esc или Enter — продолжить. F1 — приёмы и правила боя.", "Продолжить", "В главное меню")
 		game.Mode.REBIRTH:
 			_play()
-			_modal("ПОТЕРЯНА ЖИЗНЬ", "Ещё одна попытка", "Маг вернётся ко входу на эту арену. Пройденные бои засчитаны.", "")
+			var retry := "Маг очнётся у переправы, рядом с местом схватки." if game.base_active else "Маг вернётся ко входу на эту арену. Пройденные бои засчитаны."
+			_modal("ПОТЕРЯНА ЖИЗНЬ", "Ещё одна попытка", retry, "")
 
 		game.Mode.END:
 			_ending()
@@ -65,6 +68,8 @@ func _draw() -> void:
 		game.Mode.BUILD:
 			_play()
 			_body_sheet()
+	if entry_fade > 0.0 and game.mode == game.Mode.PLAY:
+		draw_rect(Rect2(Vector2.ZERO,size),Color(DARK,entry_fade/0.32))
 
 func _title() -> void:
 	var left_edge := Color("#0a1019")
@@ -76,7 +81,7 @@ func _title() -> void:
 	_label("ШЕСТЬ АРКАДНЫХ БОССОВ   ·   СРЕДНЯЯ СЛОЖНОСТЬ", Vector2(left + 2, y + 1), 14, GOLD)
 	_label("Последний", Vector2(left - 3, y + 101), 76, CREAM, serif)
 	_label("жетон", Vector2(left - 3, y + 182), 76, CREAM, serif)
-	_wrap("Илья опускает последний жетон. Ещё миг — и вместо джойстика он сжимает посох мага.", Vector2(left + 2, y + 246), 425, 20, SUBTLE, 29)
+	_wrap("У Ильи в кармане последний жетон. В зале Ямаги ещё горит экран DungeonStein.", Vector2(left + 2, y + 246), 425, 20, SUBTLE, 29)
 	primary = Rect2(left + 2, y + 331, 278, 56)
 	_button(primary, "Начать игру", "↵")
 	_label("WASD / СТРЕЛКИ   ХОДЬБА     ·     МЫШЬ   ПРИЦЕЛ", Vector2(left + 3, size.y - 92), 13, SUBTLE)
@@ -98,6 +103,8 @@ func _cinematic() -> void:
 	draw_rect(Rect2(0,0,size.x,40),Color("#0c1018"))
 	_label(beat.place,Vector2(margin,26),13,SUBTLE)
 	_label("Enter / ЛКМ   Дальше     ·     Esc   Пропустить",Vector2(size.x-margin,26),13,SUBTLE,sans,HORIZONTAL_ALIGNMENT_RIGHT)
+	if beat.line.is_empty():
+		return
 	var h := 90.0
 	draw_rect(Rect2(0,size.y-h,size.x,h),Color(0.029,0.042,0.062,0.95))
 	var width := minf(size.x-margin*2,970)
@@ -111,7 +118,7 @@ func _play() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.77, 0.15, 0.09, damage_flash * 0.44))
 	var mage: CharacterBody3D = game.mage
 	var stage: int = game.room
-	var tone := Data.tint(stage)
+	var tone := GOLD if game.base_active else Data.tint(stage)
 	var origin := Vector2(32, 30)
 	_panel(Rect2(origin, Vector2(225, 83)), BORDER, PANEL)
 	_label("ЗДОРОВЬЕ МАГА", origin + Vector2(15, 24), 13, SUBTLE)
@@ -124,15 +131,17 @@ func _play() -> void:
 	var side_width := minf(245, size.x * 0.23)
 	var room_box := Rect2(size.x-32-side_width,30,side_width,83)
 	_panel(room_box,BORDER,PANEL)
-	_label("АРЕНА  %d / %d" % [stage + 1,Data.ROOMS.size()],room_box.position+Vector2(15,24),13,tone)
-	var room_text: String = Data.ROOMS[stage].name
+	var location := "УРОВЕНЬ  1   ·   DUNGEONSTEIN" if game.base_active else "АРЕНА  %d / %d" % [stage + 1,Data.ROOMS.size()]
+	_label(location,room_box.position+Vector2(15,24),13,tone)
+	var room_text: String = game.base_level.area_name(game.mage.global_position) if game.base_active else Data.ROOMS[stage].name
 	var title_size := 25
 	while title_size > 15 and serif.get_string_size(room_text,HORIZONTAL_ALIGNMENT_LEFT,-1,title_size).x > side_width-30:
 		title_size -= 1
 	_label(room_text,room_box.position+Vector2(14,55),title_size,CREAM,serif)
 	var stride := (side_width-30)/Data.ROOMS.size()
-	for i in Data.ROOMS.size():
-		draw_rect(Rect2(room_box.position.x+15+i*stride, room_box.end.y-10,stride-3,2),tone if i <= stage else BORDER)
+	if not game.base_active:
+		for i in Data.ROOMS.size():
+			draw_rect(Rect2(room_box.position.x+15+i*stride, room_box.end.y-10,stride-3,2),tone if i <= stage else BORDER)
 	_boss_status(room_box)
 	_bottom(mage)
 	if game.message_time > 0.0:
@@ -174,20 +183,21 @@ func _bottom(mage: CharacterBody3D) -> void:
 	var cell := minf(151,(size.x-150)/5.0)
 	var charge := [1.0-mage.cast_wait/mage.cast_recharge(),1.0-mage.dash_wait/mage.dash_recharge(),1.0-mage.seal_wait/mage.seal_recharge()]
 	# Keep optional abilities out of the playfield until the player uses one.
-	if game.room == 0 or mage.cast_wait > 0 or mage.dash_wait > 0 or mage.seal_wait > 0:
+	var combat_controls: bool = game.room <= 0 or is_instance_valid(game.patrol)
+	if combat_controls or mage.cast_wait > 0 or mage.dash_wait > 0 or mage.seal_wait > 0:
 		var basic := Rect2(32,y,cell*3,62)
 		_panel(basic,BORDER,PANEL)
 		for i in 3:
 			_ability(Rect2(basic.position+Vector2(cell*i,0),Vector2(cell,62)),i,SKILLS[i],NORMAL_NAMES[i],charge[i],GOLD)
-	var logbook := Rect2(size.x-201,y,169,62)
-	_panel(logbook,BORDER,PANEL)
-	_label(_home_counter(),logbook.position+Vector2(13,24),14,CREAM)
-	var step := 24
-	for i in game.arcade_returned.size():
-		var color: Color = ArcadeEnemy.SIGNALS[i] if game.arcade_returned[i] else BORDER
-		var x: float = logbook.position.x+14+i*step
-		draw_rect(Rect2(x,logbook.position.y+36,18,9),color)
-	var bindings := "WASD  Ходьба     Мышь  Прицел     " if game.room == 0 else ""
+	if not game.base_active:
+		var logbook := Rect2(size.x-201,y,169,62)
+		_panel(logbook,BORDER,PANEL)
+		_label(_home_counter(),logbook.position+Vector2(13,24),14,CREAM)
+		for i in game.arcade_returned.size():
+			var color: Color = ArcadeEnemy.SIGNALS[i] if game.arcade_returned[i] else BORDER
+			var x: float = logbook.position.x+14+i*24
+			draw_rect(Rect2(x,logbook.position.y+36,18,9),color)
+	var bindings := "WASD  Ходьба     Мышь  Прицел     " if combat_controls else ""
 	_label(bindings+"Tab  Автоматы     Esc  Пауза     F1  Приёмы",Vector2(35,size.y-15),13,SUBTLE)
 
 func _ability(bounds: Rect2, index: int, button: String, title: String, charge: float, shade: Color) -> void:
@@ -216,7 +226,7 @@ func _guide() -> void:
 		["ЛКМ · Искра","Удерживай левую кнопку мыши для стрельбы."],
 		["Пробел / Shift","Рывок в сторону движения. Пока длится рывок, маг неуязвим."],
 		["Q / ПКМ · Печать","Маг выпускает волну вокруг себя."],
-		["Гости автоматов","Все шестеро хотят попасть домой. Смертельный удар выводит автомат из строя."],
+		["Гости автоматов","Все шестеро хотят попасть домой. Смертельный удар по такому гостю выводит автомат из строя."],
 		["После гибели","Маг начинает текущий бой заново. Гости, которых он уже вернул, остаются дома."],
 	]
 	for i in lines.size():

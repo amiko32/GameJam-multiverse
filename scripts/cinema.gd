@@ -8,6 +8,18 @@ const Data = preload("res://scripts/codex_data.gd")
 const PLAY_SLOT := Data.MAGE_CABINET
 const Loss = preload("res://shaders/signal_loss.gdshader")
 const CabinetRepair = preload("res://scripts/cabinet_repair.gd")
+const Street = preload("res://scripts/arcade_street.gd")
+const AT_CONTROLS := Vector3(0.10, 0, -0.34)
+const NEAR_EYE := Vector3(-2.70, 1.90, 2.55)
+const NEAR_FOCUS := Vector3(0.10, 1.40, -0.85)
+const STREET_EYE := Vector3(6.2, 4.45, 27.8)
+const STREET_FOCUS := Vector3(0, 3.35, 3.2)
+const GLASS_EYE := Vector3(-0.72, 1.96, 0.53)
+const GLASS_FOCUS := Vector3(-0.01, 1.69, -1.00)
+const STRIKE_EYE := Vector3(-2.46, 1.77, 0.33)
+const STRIKE_FOCUS := Vector3(-0.06, 1.35, -0.62)
+const CONTACT := 0.68
+const FIRST_STALL := 1.54
 
 var arcade := Node3D.new()
 var ilya: Node3D
@@ -37,6 +49,15 @@ var mage_body_was_visible := true
 var mage_was_visible := true
 var mage_leg_angles: Array[float] = []
 var repair := CabinetRepair.new()
+var street := Street.new()
+var contact_flash := OmniLight3D.new()
+var impact_sparks := Node3D.new()
+var contact_glow := Node3D.new()
+var glow_material: ShaderMaterial
+var streaks: Array[MeshInstance3D] = []
+var cabinet_glass: MeshInstance3D
+var stick: Node3D
+var rolling_picture := ShaderMaterial.new()
 
 func _ready() -> void:
 	position.x = 80
@@ -47,6 +68,22 @@ func _ready() -> void:
 	hall_air.ambient_light_energy = 0.34
 	add_child(arcade)
 	_build_arcade()
+	add_child(street)
+	contact_flash.light_color = Color("#ffd49a")
+	contact_flash.omni_range = 3.8
+	arcade.add_child(impact_sparks)
+	impact_sparks.add_child(contact_flash)
+	impact_sparks.add_child(contact_glow)
+	Art.aura(contact_glow, Vector3.ZERO, 0.72, Color("#ffcf87"), 1.9)
+	glow_material = contact_glow.get_child(0).material_override
+	var hot := Art.material(Color("#fff3bd"))
+	var gold := Art.material(Color("#ffac49"))
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in 23:
+		var streak := Art.box(impact_sparks, Vector3.ZERO, Vector3(0.012, 0.063 + 0.017 * (i % 6), 0.012), hot if i % 3 == 0 else gold)
+		streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		streaks.append(streak)
 	ilya = Cast.make(arcade,Cast.Role.ILYA,2.23)
 	ilya.name = "Ilya"
 	_build_transfer()
@@ -54,6 +91,26 @@ func _ready() -> void:
 	tube_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	tube_view.world_3d = get_world_3d()
 	add_child(tube_view)
+	cabinet_glass = cabinets[PLAY_SLOT].get_node("Monitor/Glass")
+	stick = cabinets[PLAY_SLOT].get_node("Stick")
+	rolling_picture.shader = Shader.new()
+	rolling_picture.shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D picture : source_color, filter_nearest, repeat_disable;
+uniform float roll;
+uniform float fault;
+void fragment() {
+	float y = fract(UV.y - roll);
+	float band = step(y, 0.115) - 0.72 * step(0.51, y) * step(y, 0.57);
+	vec2 p = vec2(fract(UV.x + band * 0.115 * fault), UV.y);
+	vec3 color = texture(picture, p).rgb;
+	color.r = texture(picture, vec2(fract(p.x + band * 0.023 * fault), p.y)).r;
+	float seam = step(y, 0.014) * fault;
+	ALBEDO = color * (1.0 - 0.52 * seam) + vec3(0.19, 0.36, 0.36) * seam;
+}
+"""
+	rolling_picture.set_shader_parameter("picture", tube_view.get_texture())
 	tube_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	tube_camera.environment = null
 	tube_camera.size = 2.82
@@ -76,6 +133,8 @@ func _ready() -> void:
 
 func stop() -> void:
 	visible = false
+	cabinet_glass.material_override = screens[PLAY_SLOT]
+	stick.rotation = Vector3.ZERO
 	distortion.visible = false
 	tube_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	tube_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -83,6 +142,9 @@ func stop() -> void:
 	exit_frame.hide()
 	have_gameplay_view = false
 	cabinets[PLAY_SLOT].rotation.z = 0.0
+	street.hide()
+	contact_flash.hide()
+	impact_sparks.hide()
 	repair.stop()
 	ilya.hide()
 	for shard in transfer_shards:
@@ -174,6 +236,9 @@ func sample(game: Node3D) -> void:
 	visible = true
 	distortion.hide()
 	ilya.hide()
+	street.visible = film.id == &"interference" and film.index < 5
+	contact_flash.hide()
+	impact_sparks.hide()
 	if film.id == &"cabinet_repair":
 		screens[PLAY_SLOT].albedo_texture = tube_view.get_texture()
 		_machine_fault(game,t,u,film.index)
@@ -284,37 +349,43 @@ func _prologue(game: Node3D, t: float, u: float, beat: int) -> void:
 	var mage: CharacterBody3D = game.mage
 	_remember_mage(mage)
 	screens[PLAY_SLOT].albedo_texture = tube_view.get_texture()
+	cabinet_glass.material_override = screens[PLAY_SLOT]
 	var floor_at: Vector3 = mage.global_position
-	if beat < 2:
+	if beat < 6:
 		game.camera.environment = hall_air
 		tube_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		tube_camera.environment = null
 		tube_camera.global_position = floor_at + Vector3(-0.61,1.61,-3.61)
 		tube_camera.look_at(floor_at+Vector3.UP*0.99)
 		mage.rig.show()
 		mage.rig.rotation.y = -0.18
 		ilya.show()
-		ilya.position = Vector3(0.49,0,-0.27)
-		ilya.rotation.y = 0.44
-		var hand_up := smoothstep(0.13,0.83,u) if beat==0 else 1.0
-		ilya.pose(t,0,0,0,0.06)
-		ilya.arms[1].rotation = Vector3(0.66+hand_up*0.96,0.08,0.06)
-		ilya.arms[0].rotation.x = 0.35+0.21*hand_up
-		mage.hand.rotation.x = -0.15-0.74*hand_up
-		var target := Vector3(0.23,1.14,-0.67)
-		if beat==0:
-			var eye := Vector3(-2.78,1.91,2.72).lerp(Vector3(-2.60,1.82,2.50),u)
-			shot(game.camera,global_position+eye,global_position+target,43)
+		ilya.position = AT_CONTROLS
+		ilya.rotation.y = 0.12
+		if beat < 5:
+			_before_transfer(game,t,u,beat)
 			return
-		var progress := smoothstep(0.09,0.71,u)
+		var after_hit := (1.0 - CONTACT) * float(game.story.beats[4].seconds) + t
+		_contact_burst(after_hit)
+		screens[PLAY_SLOT].albedo_color = Color.WHITE
+		ilya.pose(t,0,0,0.12,0.06)
+		ilya.arms[1].rotation = Vector3(lerpf(0.77,1.62,smoothstep(0,0.45,u)),0.08,0.06)
+		ilya.arms[0].rotation = Vector3(lerpf(1.02,1.55,u),0.0,-0.10)
+		mage.rig.position = mage_rig_pose.origin
+		mage.hand.rotation.x = -0.89
+		var target := Vector3(0.23,1.14,-0.67)
+		var progress := smoothstep(0.0,1.68,after_hit)
 		_cut_body(ilya,-0.19+2.57*progress)
 		ilya.visible = u<0.77
-		_transfer_pixels(u, false)
-		var eye := Vector3(-2.60,1.82,2.50).lerp(Vector3(-2.28,1.82,2.90),u)
-		shot(game.camera,global_position+eye,global_position+target,44)
-		if not cue_played and u>0.21:
+		_transfer_pixels(0.10 + 0.39 * after_hit, false)
+		var pull := smoothstep(0,0.85,u)
+		var eye := STRIKE_EYE.lerp(Vector3(-2.28,1.82,2.90),pull)
+		shot(game.camera,global_position+eye,global_position+STRIKE_FOCUS.lerp(target,pull),lerpf(46,44,pull))
+		if not cue_played:
 			game.audio.play("rewind")
 			cue_played = true
 	else:
+		mage.rig.position = mage_rig_pose.origin
 		for shard in transfer_shards:
 			shard.hide()
 		ilya.hide()
@@ -333,6 +404,126 @@ func _prologue(game: Node3D, t: float, u: float, beat: int) -> void:
 		if not cue_played and u>0.28:
 			game.audio.play("signal")
 			cue_played = true
+
+func _before_transfer(game: Node3D, t: float, u: float, beat: int) -> void:
+	if beat == 0:
+		street.set_time(0.42)
+		var travel := smoothstep(0.0, 0.92, u)
+		ilya.position = Vector3(5.03, 0, 7.05).lerp(AT_CONTROLS, travel)
+		ilya.rotation.y = lerpf(0.62, 0.12, smoothstep(0.65, 0.98, u))
+		ilya.pose(t, 0.92 * (1.0 - smoothstep(0.73, 0.92, u)), 0, 0)
+		street.entrance.rotation.y = -1.28 * smoothstep(0, 0.20, u) * (1.0 - smoothstep(0.34, 0.68, u))
+		var eye := ilya.position + Vector3(-2.01, 1.74, -3.55).lerp(NEAR_EYE - AT_CONTROLS, travel)
+		var focus := ilya.position + Vector3.UP * 1.22
+		if u < 0.65: game.camera.environment = street.air
+		shot(game.camera, global_position + eye, global_position + focus.lerp(NEAR_FOCUS, travel), 47 - 4 * travel)
+		return
+	street.entrance.rotation.y = 0.0
+	var play_time := t
+	for i in range(1,beat):
+		play_time += float(game.story.beats[i].seconds)
+	var picture_time := play_time
+	var fault_time := 0.0
+	if beat >= 3:
+		var returned: float = t if beat == 3 else float(game.story.beats[3].seconds)
+		fault_time = maxf(0, returned - FIRST_STALL)
+		var sample_time := minf(fault_time, 1.96)
+		# Only the game image sticks. Ilya keeps trying the stick between frames.
+		picture_time = float(game.story.beats[1].seconds) + float(game.story.beats[2].seconds) + minf(returned, FIRST_STALL)
+		picture_time += 0.65 * floorf(sample_time / 0.65) + minf(0.105, fposmod(sample_time, 0.65))
+		cabinet_glass.material_override = rolling_picture if fault_time > 0.0 else screens[PLAY_SLOT]
+		rolling_picture.set_shader_parameter("fault", smoothstep(0.0,0.17,fault_time))
+		rolling_picture.set_shader_parameter("roll", fposmod(floorf(fault_time * 9.0) * 0.147, 1.0))
+	_play_controls(game.mage, play_time, picture_time)
+	if beat == 4: stick.rotation = Vector3.ZERO
+	match beat:
+		1:
+			street.set_time(0.42)
+			_travel_shot(game.camera, smoothstep(0.23, 1.0, u))
+		2:
+			street.set_time(0.42 + 3.0 * u)
+			_travel_shot(game.camera, 1.0)
+		3:
+			street.set_time(0.42)
+			if u < 0.40:
+				_travel_shot(game.camera, 1.0 - smoothstep(0.0, 0.40, u))
+			else:
+				var push := smoothstep(0.40,0.56,u)
+				shot(game.camera, global_position + NEAR_EYE.lerp(GLASS_EYE,push), global_position + NEAR_FOCUS.lerp(GLASS_FOCUS,push), lerpf(43,39,push))
+		4:
+			_strike_cabinet(game, t, u)
+
+func _play_controls(mage: CharacterBody3D, t: float, picture_time: float) -> void:
+	stick.rotation = Vector3(0.13 * sin(t * 5.3),0,0.41 * sin(t * 4.3))
+	ilya.pose(t, 0, 0, 0)
+	ilya.torso.rotation.x = -0.14
+	ilya.head.rotation.x = -0.12 + sin(t * 2.4) * 0.025
+	ilya.arms[0].rotation = Vector3(1.34 + 0.10 * sin(t * 5.3), 0.31 * sin(t * 4.3), -0.11)
+	ilya.arms[1].rotation = Vector3(1.26 + 0.16 * absf(sin(t * 7.3)), -0.08, 0.07)
+	# The mage on the actual cabinet glass responds to the player's inputs.
+	mage.hand.rotation.x = -0.19 - 0.65 * pow(absf(sin(picture_time * 7.3)), 5)
+	mage.rig.rotation.y = -0.18 + 0.43 * sin(picture_time * 4.3)
+	mage.rig.position.x = mage_rig_pose.origin.x + 0.44 * sin(picture_time * 3.2)
+	for i in mage.legs.size():
+		mage.legs[i].rotation.x = mage_leg_angles[i] + 0.25 * sin(picture_time * 8.2 + PI * i)
+
+func _travel_shot(cam: Camera3D, distance: float) -> void:
+	# Pass through the middle of the open shopfront pane before rising over the street.
+	var eye := NEAR_EYE.bezier_interpolate(Vector3(-2.10, 1.95, 8.20), Vector3(3.6, 3.70, 19.4), STREET_EYE, distance)
+	var focus := NEAR_FOCUS.lerp(STREET_FOCUS, smoothstep(0.12, 1.0, distance))
+	cam.environment = street.air if eye.z > 6.16 else hall_air
+	shot(cam, global_position + eye, global_position + focus, lerpf(43, 47, distance))
+
+func _strike_cabinet(game: Node3D, t: float, u: float) -> void:
+	var windup := smoothstep(0.02, 0.53, u)
+	var snap := smoothstep(0.53, CONTACT, u)
+	var recoil := smoothstep(CONTACT+0.03, 0.97, u)
+	var after := maxf(0, t - game.story.duration() * CONTACT)
+	ilya.pose(t, 0, 0, recoil * 0.36)
+	ilya.torso.rotation.x = -0.12 + 0.22 * windup - 0.38 * snap + 0.22 * recoil
+	ilya.head.rotation.y = 0.36 * windup * (1.0 - recoil)
+	ilya.arms[1].rotation.x = 1.26 - 0.49 * recoil
+	ilya.arms[0].rotation.x = 1.34 - 4.02 * windup + 4.05 * snap - 0.35 * recoil
+	ilya.arms[0].rotation.z = -0.10 - 0.60 * windup * (1.0 - snap)
+	for i in ilya.brows.size():
+		ilya.brows[i].rotation.z = (0.32 if i == 0 else -0.32) * windup * (1.0 - recoil)
+	var jolt := sin(after * 42.0) * exp(-after * 6.5)
+	cabinets[PLAY_SLOT].rotation.z = 0.066 * jolt
+	var step_back := smoothstep(0,0.42,u)
+	var eye := GLASS_EYE.lerp(STRIKE_EYE,step_back)
+	var focus := GLASS_FOCUS.lerp(STRIKE_FOCUS,step_back)
+	shot(game.camera, global_position + eye + Vector3(0.055 * jolt, 0.024 * jolt, 0), global_position + focus, lerpf(39,46,step_back))
+	if u < CONTACT: return
+	cabinet_glass.material_override = screens[PLAY_SLOT]
+	if not cue_played:
+		game.audio.play("impact")
+		cue_played = true
+	_contact_burst(after)
+	_cut_body(ilya, -0.19 + 2.57 * smoothstep(0,1.68,after))
+	_transfer_pixels(0.10 + 0.39 * after, false)
+
+func _contact_burst(after: float) -> void:
+	cabinets[PLAY_SLOT].rotation.z = 0.066 * sin(after * 42.0) * exp(-after * 6.5)
+	if after > 0.81: return
+	var contact := cabinets[PLAY_SLOT].to_global(Vector3(-0.34, 1.49, 0.53))
+	impact_sparks.show()
+	impact_sparks.global_position = contact
+	contact_glow.visible = after < 0.31
+	glow_material.set_shader_parameter("power", 1.9 * (1.0 - smoothstep(0.05,0.31,after)))
+	contact_flash.show()
+	contact_flash.light_energy = maxf(0, 3.4 - after * 5.2) * (0.56 + 0.44 * cos(after * 22.0))
+	screens[PLAY_SLOT].albedo_color = Color.WHITE.lerp(Color("#626656"), maxf(0, 1 - after * 2.0))
+	for i in streaks.size():
+		var streak := streaks[i]
+		var age := after - 0.025 * (i % 5)
+		var life := 0.46 + 0.053 * (i % 5)
+		streak.visible = age >= 0 and age < life
+		if streak.visible:
+			var angle := i * 2.3999
+			var speed := Vector3(-0.63 - 0.25 * (i % 6), 2.05 + sin(angle) * 2.4, 0.8 + cos(angle) * 2.02)
+			streak.position = speed * age + Vector3.DOWN * 2.85 * age * age
+			streak.quaternion = Quaternion(Vector3.UP, (speed + Vector3.DOWN * 5.70 * age).normalized())
+			streak.scale = Vector3.ONE * (1.0 - smoothstep(life * 0.55, life, age))
 
 func _transfer_pixels(u: float, outward: bool) -> void:
 	var monitor: Node3D = cabinets[PLAY_SLOT].get_node("Monitor")

@@ -91,8 +91,12 @@ static func make(parent: Node3D, x: float, nameplate: String, tint: Color, slot:
 	letters.position = Vector3(0,2.54,0.451) if two_lines else Vector3(0,2.466,0.427)
 	cab.add_child(letters)
 	Art.cylinder(cab,Vector3(-0.40,1.36,0.49),0.105,0.12,0.042,black,16)
-	Art.cylinder(cab,Vector3(-0.40,1.43,0.49),0.026,0.026,0.15,metal)
-	Art.orb(cab,Vector3(-0.40,1.525,0.49),0.077,red,16)
+	var stick := Node3D.new()
+	stick.name = "Stick"
+	stick.position = Vector3(-0.40,1.36,0.49)
+	cab.add_child(stick)
+	Art.cylinder(stick,Vector3.UP*0.07,0.026,0.026,0.15,metal)
+	Art.orb(stick,Vector3.UP*0.165,0.077,red,16)
 	for button in [Vector3(0.14,1.344,0.50),Vector3(0.34,1.357,0.44)]:
 		Art.cylinder(cab,button,0.085,0.09,0.027,black,16)
 		Art.cylinder(cab,button+Vector3.UP*0.017,0.067,0.067,0.030,red,16)
