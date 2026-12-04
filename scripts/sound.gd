@@ -6,6 +6,19 @@ var library: Dictionary
 var voices: Array[AudioStreamPlayer] = []
 var voice := 0
 var music: AudioStreamPlayer
+const TRACKS := ["01_Magic_World", "02_Contra", "03_Pacman", "04_Racing", "05_Street_Fighter", "06_Shootemup"]
+var current_track := -1
+
+func level_music(room: int) -> void:
+	var index := (room + 1) % TRACKS.size()
+	if music == null or current_track == index:
+		return
+	var stream := load("res://assets/music/%s.ogg" % TRACKS[index]) as AudioStreamOggVorbis
+	if stream != null:
+		stream.loop = true
+		music.stream = stream
+		music.play()
+		current_track = index
 
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -31,10 +44,9 @@ func _ready() -> void:
 		add_child(source)
 		voices.append(source)
 	music = AudioStreamPlayer.new()
-	music.stream = _ambience()
 	music.volume_db = -14.0
 	add_child(music)
-	music.play()
+	level_music(-1)
 
 func play(cue: String) -> void:
 	if voices.is_empty():

@@ -259,6 +259,7 @@ func _interact() -> void:
 		_return_arcade_guest(boss)
 
 func _enter(next: int) -> void:
+	audio.level_music(next)
 	if base_active:
 		_clear_base_creatures()
 		base_level.hide()
