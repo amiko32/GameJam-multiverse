@@ -1,0 +1,187 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/arcade_enemies/swift/parts.png" id="1_parts"]
+
+[node name="BlazeKeaton" type="Node3D"]
+metadata/canvas_pixels = Vector2i(83, 63)
+metadata/metres_per_pixel = 0.03133333333
+
+[node name="aircraft" type="Node3D" parent="."]
+position = Vector3(0.6266666667, 1.081, 0)
+
+[node name="Pixels" type="Sprite3D" parent="aircraft"]
+position = Vector3(0.01566666667, 0.03133333333, 0)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(41, 2, 42, 49)
+
+[node name="torso" type="Node3D" parent="."]
+position = Vector3(-0.3133333333, 0.705, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso"]
+position = Vector3(0, 0.2506666667, 0.00065)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(102, 21, 25, 21)
+
+[node name="thigh_l" type="Node3D" parent="torso"]
+position = Vector3(-0.1253333333, 0, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_l"]
+position = Vector3(-0.03133333333, -0.141, 0.0013)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(188, 38, 9, 12)
+
+[node name="shin_l" type="Node3D" parent="torso/thigh_l"]
+position = Vector3(-0.06266666667, -0.282, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_l/shin_l"]
+position = Vector3(-0.094, -0.188, 0.00195)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(265, 47, 13, 15)
+
+[node name="upper_arm_l" type="Node3D" parent="torso"]
+position = Vector3(-0.282, 0.4073333333, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_l"]
+position = Vector3(-0.141, 0, 0.0026)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(345, 21, 10, 11)
+
+[node name="forearm_l" type="Node3D" parent="torso/upper_arm_l"]
+position = Vector3(-0.282, 0, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_l/forearm_l"]
+position = Vector3(-0.1723333333, 0, 0.00325)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(417, 22, 12, 9)
+
+[node name="thigh_r" type="Node3D" parent="torso"]
+position = Vector3(0.1253333333, 0, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_r"]
+position = Vector3(0.01566666667, -0.141, 0.0039)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(529, 38, 10, 12)
+
+[node name="shin_r" type="Node3D" parent="torso/thigh_r"]
+position = Vector3(0.06266666667, -0.282, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_r/shin_r"]
+position = Vector3(0.094, -0.188, 0.00455)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(615, 47, 13, 15)
+
+[node name="upper_arm_r" type="Node3D" parent="torso"]
+position = Vector3(0.282, 0.4073333333, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_r"]
+position = Vector3(0.141, 0, 0.0052)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(704, 21, 10, 11)
+
+[node name="forearm_r" type="Node3D" parent="torso/upper_arm_r"]
+position = Vector3(0.282, 0, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_r/forearm_r"]
+position = Vector3(0.1723333333, 0, 0.00585)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(796, 22, 12, 9)
+
+[node name="head" type="Node3D" parent="torso"]
+position = Vector3(0, 0.5326666667, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/head"]
+position = Vector3(0.01566666667, 0.2506666667, 0.0065)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(851, 4, 22, 21)
+
+[node name="headset" type="Node3D" parent="torso/head"]
+position = Vector3(0, 0, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/head/headset"]
+position = Vector3(-0.01566666667, 0.07833333333, 0.00715)
+cast_shadow = 0
+pixel_size = 0.03133333333
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(938, 17, 12, 6)

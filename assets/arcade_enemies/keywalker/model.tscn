@@ -1,0 +1,157 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/arcade_enemies/keywalker/parts.png" id="1_parts"]
+
+[node name="PikMan" type="Node3D"]
+metadata/canvas_pixels = Vector2i(34, 28)
+metadata/metres_per_pixel = 0.064
+
+[node name="torso" type="Node3D" parent="."]
+position = Vector3(0.032, 0.608, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso"]
+position = Vector3(-0.032, 0.224, 0)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(8, 7, 18, 14)
+
+[node name="thigh_l" type="Node3D" parent="torso"]
+position = Vector3(-0.128, -0.064, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_l"]
+position = Vector3(-0.064, -0.096, 0.00065)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(47, 18, 3, 4)
+
+[node name="shin_l" type="Node3D" parent="torso/thigh_l"]
+position = Vector3(-0.064, -0.192, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_l/shin_l"]
+position = Vector3(-0.16, -0.128, 0.0013)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(75, 20, 10, 7)
+
+[node name="upper_arm_l" type="Node3D" parent="torso"]
+position = Vector3(-0.384, 0.384, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_l"]
+position = Vector3(-0.224, 0, 0.00195)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(106, 10, 8, 3)
+
+[node name="forearm_l" type="Node3D" parent="torso/upper_arm_l"]
+position = Vector3(-0.384, 0, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_l/forearm_l"]
+position = Vector3(-0.16, 0, 0.0026)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(136, 9, 6, 5)
+
+[node name="thigh_r" type="Node3D" parent="torso"]
+position = Vector3(0.064, -0.064, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_r"]
+position = Vector3(0.064, -0.096, 0.00325)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(188, 18, 3, 4)
+
+[node name="shin_r" type="Node3D" parent="torso/thigh_r"]
+position = Vector3(0.064, -0.192, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/thigh_r/shin_r"]
+position = Vector3(0.16, -0.128, 0.0039)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(221, 20, 10, 7)
+
+[node name="upper_arm_r" type="Node3D" parent="torso"]
+position = Vector3(0.32, 0.384, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_r"]
+position = Vector3(0.224, 0, 0.00455)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(260, 10, 8, 3)
+
+[node name="forearm_r" type="Node3D" parent="torso/upper_arm_r"]
+position = Vector3(0.384, 0, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/upper_arm_r/forearm_r"]
+position = Vector3(0.16, 0, 0.0052)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(300, 9, 6, 5)
+
+[node name="head" type="Node3D" parent="torso"]
+position = Vector3(0, 0.384, 0)
+
+[node name="Pixels" type="Sprite3D" parent="torso/head"]
+position = Vector3(0.032, 0.128, 0.00585)
+cast_shadow = 0
+pixel_size = 0.064
+axis = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+texture = ExtResource("1_parts")
+region_enabled = true
+region_rect = Rect2(314, 2, 20, 15)

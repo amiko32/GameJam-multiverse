@@ -1,0 +1,107 @@
+{
+  "canvas": [
+    82,
+    56
+  ],
+  "parts": [
+    {
+      "name": "car",
+      "parent": "",
+      "pivot": [
+        20,
+        43
+      ],
+      "cell": 0
+    },
+    {
+      "name": "torso",
+      "parent": "",
+      "pivot": [
+        48,
+        33
+      ],
+      "cell": 1
+    },
+    {
+      "name": "thigh_l",
+      "parent": "torso",
+      "pivot": [
+        44,
+        34
+      ],
+      "cell": 2
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l",
+      "pivot": [
+        42,
+        44
+      ],
+      "cell": 3
+    },
+    {
+      "name": "upper_arm_l",
+      "parent": "torso",
+      "pivot": [
+        41,
+        20
+      ],
+      "cell": 4
+    },
+    {
+      "name": "forearm_l",
+      "parent": "upper_arm_l",
+      "pivot": [
+        30,
+        20
+      ],
+      "cell": 5
+    },
+    {
+      "name": "thigh_r",
+      "parent": "torso",
+      "pivot": [
+        52,
+        34
+      ],
+      "cell": 6
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r",
+      "pivot": [
+        54,
+        44
+      ],
+      "cell": 7
+    },
+    {
+      "name": "upper_arm_r",
+      "parent": "torso",
+      "pivot": [
+        55,
+        20
+      ],
+      "cell": 8
+    },
+    {
+      "name": "forearm_r",
+      "parent": "upper_arm_r",
+      "pivot": [
+        66,
+        20
+      ],
+      "cell": 9
+    },
+    {
+      "name": "head",
+      "parent": "torso",
+      "pivot": [
+        48,
+        17
+      ],
+      "cell": 10
+    }
+  ]
+}

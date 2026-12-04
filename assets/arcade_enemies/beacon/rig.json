@@ -1,0 +1,98 @@
+{
+  "canvas": [
+    76,
+    63
+  ],
+  "parts": [
+    {
+      "name": "torso",
+      "parent": "",
+      "pivot": [
+        38,
+        39
+      ],
+      "cell": 0
+    },
+    {
+      "name": "thigh_l",
+      "parent": "torso",
+      "pivot": [
+        33,
+        39
+      ],
+      "cell": 1
+    },
+    {
+      "name": "shin_l",
+      "parent": "thigh_l",
+      "pivot": [
+        31,
+        48
+      ],
+      "cell": 2
+    },
+    {
+      "name": "upper_arm_l",
+      "parent": "torso",
+      "pivot": [
+        28,
+        24
+      ],
+      "cell": 3
+    },
+    {
+      "name": "forearm_l",
+      "parent": "upper_arm_l",
+      "pivot": [
+        17,
+        24
+      ],
+      "cell": 4
+    },
+    {
+      "name": "thigh_r",
+      "parent": "torso",
+      "pivot": [
+        42,
+        39
+      ],
+      "cell": 5
+    },
+    {
+      "name": "shin_r",
+      "parent": "thigh_r",
+      "pivot": [
+        44,
+        48
+      ],
+      "cell": 6
+    },
+    {
+      "name": "upper_arm_r",
+      "parent": "torso",
+      "pivot": [
+        47,
+        24
+      ],
+      "cell": 7
+    },
+    {
+      "name": "forearm_r",
+      "parent": "upper_arm_r",
+      "pivot": [
+        58,
+        24
+      ],
+      "cell": 8
+    },
+    {
+      "name": "head",
+      "parent": "torso",
+      "pivot": [
+        38,
+        21
+      ],
+      "cell": 9
+    }
+  ]
+}

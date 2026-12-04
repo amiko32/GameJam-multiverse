@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="48" viewBox="0 0 336 48">
+  <g stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- A spark with a flaking tail. -->
+    <g>
+      <path d="M8 39l11-15-4-1L35 8l-8 14h5L8 39z" />
+      <path d="M25 20l-5 8 10-9z" fill="white" stroke="none" />
+      <path d="M7 29l7-5m-1-5 5-4m15-6 1-4" />
+    </g>
+    <!-- A folded boot, toe forward. -->
+    <g transform="translate(48)">
+      <path d="M25 5l8 5-8 13 3 4 11-2-2 6-16 6-9-8 9-13z" />
+      <path d="M17 28l7 5 10-4m-7-18 3 2m-7 4 4 2M5 24l9-3M7 32l5-1" />
+    </g>
+    <!-- An engraved ward with two open shoulders. -->
+    <g transform="translate(96)">
+      <path d="M11 12l13-6 13 6v11c0 7-6 13-13 18-8-6-13-11-13-18z" />
+      <path d="M24 12v21m-8-15 8 5 8-5m-13 9 5 4 5-4" />
+    </g>
+    <!-- Refracted beam crossing the face of a prism. -->
+    <g transform="translate(144)">
+      <path d="M23 6L8 34h31L23 6zM2 24h12l9-5 10 5 12-3M30 27l13 3" />
+      <path d="M21 26l2 3 3-3" />
+    </g>
+    <!-- Links pull towards a broken middle pin. -->
+    <g transform="translate(192)">
+      <path d="M19 24l-3 4a4 4 0 0 0 6 5l5-5a5 5 0 0 0 0-7m1 3 4-4a4 4 0 0 0-6-6l-5 5a5 5 0 0 0-1 6" />
+      <path d="M5 40l9-8m-6 1 4 4m21-22 9-9m-7 1 5 4" />
+    </g>
+    <!-- A drop of amber wrapped in a thin brass wire. -->
+    <g transform="translate(240)">
+      <path d="M21 9l7-2 8 8 2 12-7 11-13 2-9-9 1-13z" />
+      <path d="M20 13l-6 8 2 10m13 2 4-7M8 30c9 0 22-6 30-15" />
+      <path d="M21 21l3-5 3 2-1 5" />
+    </g>
+    <!-- Bow, bit and two wards of the attendant's cabinet key. -->
+    <g transform="translate(288)">
+      <path d="M26 7c5-3 12 0 14 6 2 5-1 12-7 14-3 1-6 0-8-1L11 41l-6-5 3-4 4 1 2-3-2-3 9-8c-1-5 1-10 5-12z" />
+      <path d="M29 11c3-1 6 0 7 3s-1 6-4 7-6-1-6-4 1-5 3-6zM15 30l6-6" />
+    </g>
+  </g>
+</svg>
